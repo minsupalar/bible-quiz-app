@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>Bible Quiz Game - Kuya Minsu</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0; padding: 16px; min-height: 100vh;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      display: flex; justify-content: center; align-items: center; color: #1f2937;
+    }
+    .card {
+      background: #ffffff; width: 100%; max-width: 420px; border-radius: 20px;
+      padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); text-align: center;
+    }
+    .badge {
+      background: #dbeafe; color: #1e40af; font-weight: 700; font-size: 12px;
+      padding: 6px 14px; border-radius: 999px; display: inline-block; margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+    h1 { font-size: 24px; margin: 6px 0 12px; color: #111827; }
+    .stats {
+      display: flex; justify-content: space-between; font-size: 14px; font-weight: 600;
+      color: #4b5563; margin-bottom: 16px; background: #f3f4f6; padding: 10px 14px; border-radius: 12px;
+    }
+    .question { font-size: 19px; font-weight: 700; margin-bottom: 20px; line-height: 1.4; color: #111827; }
+    .choices { display: flex; flex-direction: column; gap: 10px; }
+    button.choice-btn {
+      background: #f9fafb; border: 2px solid #e5e7eb; border-radius: 14px;
+      padding: 14px; font-size: 16px; font-weight: 600; color: #1f2937;
+      cursor: pointer; transition: all 0.15s ease; text-align: left;
+    }
+    button.choice-btn:active { transform: scale(0.98); }
+    button.choice-btn.correct { background: #dcfce7; border-color: #22c55e; color: #166534; }
+    button.choice-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .primary-btn {
+      margin-top: 18px; width: 100%; background: #2563eb; color: white; border: none;
+      padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .primary-btn:hover { background: #1d4ed8; }
+    .hidden { display: none; }
+    .verse-note { font-size: 13px; color: #4b5563; margin-top: 12px; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">BIBLE QUIZ CHALLENGE</div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+      <h1>Handa ka na ba sa Bible Quiz?</h1>
+      <p style="color:#4b5563; font-size:15px; line-height:1.5;">
+        Subukan ang iyong kaalaman sa Salita ng Diyos. Piliin ang tamang sagot sa bawat tanong!
+      </p>
+      <button class="primary-btn" onclick="startGame()">Simulan ang Laro</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden">
+      <div class="stats">
+        <span id="progress-text">Tanong 1/5</span>
+        <span id="score-text">Score: 0</span>
+      </div>
+      <div class="question" id="question-text"></div>
+      <div class="choices" id="choices-container"></div>
+      <div class="verse-note" id="verse-note"></div>
+      <button class="primary-btn hidden" id="next-btn" onclick="nextQuestion()">Susunod na Tanong</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="hidden">
+      <h1>Tapos na ang Quiz!</h1>
+      <p id="final-score" style="font-size: 22px; font-weight: 800; color: #2563eb; margin: 14px 0;"></p>
+      <p id="result-message" style="color:#4b5563; font-size:15px;"></p>
+      <button class="primary-btn" onclick="startGame()">Maglaro Ulit</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        q: "Aling aklat sa Bibliya ang HINDI binanggit ang salitang 'Diyos' o 'God'?",
+        options: ["Ruth", "Esther", "Ezra", "Nehemias"],
+        answer: 1,
+        note: "Tama! Ang aklat ni Esther ay nagpapakita ng pagkilos ng Diyos kahit hindi direktang binanggit ang Kanyang pangalan."
+      },
+      {
+        q: "Sino ang propetang nilunok ng malaking isda nang tatlong araw at tatlong gabi?",
+        options: ["Daniel", "Moises", "Jonas", "Elijah"],
+        answer: 2,
+        note: "Jonas 1:17 — Naghanda ang Panginoon ng isang malaking isda upang lunukin si Jonas."
+      },
+      {
+        q: "Sino ang ina ni Moises na naglagay sa kanya sa basket sa Ilog Nilo upang mailigtas?",
+        options: ["Jochebed", "Sara", "Lea", "Elizabeth"],
+        answer: 0,
+        note: "Exodo 6:20 — Si Jochebed ang ina nina Aaron, Miriam, at Moises."
+      },
+      {
+        q: "Ilang araw at gabi umulan noong panahon ng malaking baha ni Noe?",
+        options: ["7 araw at 7 gabi", "12 araw at 12 gabi", "40 araw at 40 gabi", "100 araw at 100 gabi"],
+        answer: 2,
+        note: "Genesis 7:12 — Umulan sa ibabaw ng lupa nang apatnapung araw at apatnapung gabi."
+      },
+      {
+        q: "Sino ang tumalo sa higanteng si Goliath gamit lamang ang tirador at bato?",
+        options: ["Samson", "David", "Solomon", "Saul"],
+        answer: 1,
+        note: "1 Samuel 17:50 — Nanaig si David laban sa Filisteo sa pamamagitan ng tirador at bato."
+      }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let answered = false;
+
+    function startGame() {
+      currentIdx = 0;
+      score = 0;
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+      showQuestion();
+    }
+
+    function showQuestion() {
+      answered = false;
+      const item = questions[currentIdx];
+      document.getElementById("progress-text").innerText = `Tanong ${currentIdx + 1}/${questions.length}`;
+      document.getElementById("score-text").innerText = `Score: ${score}`;
+      document.getElementById("question-text").innerText = item.q;
+      document.getElementById("verse-note").innerText = "";
+      document.getElementById("next-btn").classList.add("hidden");
+
+      const container = document.getElementById("choices-container");
+      container.innerHTML = "";
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.innerText = opt;
+        btn.onclick = () => selectAnswer(idx, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedIdx, btnElement) {
+      if (answered) return;
+      answered = true;
+      const item = questions[currentIdx];
+      const buttons = document.querySelectorAll(".choice-btn");
+
+      if (selectedIdx === item.answer) {
+        btnElement.classList.add("correct");
+        score++;
+        document.getElementById("score-text").innerText = `Score: ${score}`;
+      } else {
+        btnElement.classList.add("wrong");
+        buttons[item.answer].classList.add("correct");
+      }
+
+      document.getElementById("verse-note").innerText = item.note;
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      currentIdx++;
+      if (currentIdx < questions.length) {
+        showQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+      document.getElementById("result-message").innerText =
+        score === questions.length
+          ? "Napakahusay! Perpekto ang iyong sagot!"
+          : "Magaling! Ipagpatuloy ang pagbabasa ng Salita ng Diyos.";
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
